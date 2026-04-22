@@ -1,0 +1,54 @@
+import nltk
+from nltk import word_tokenize, pos_tag, ne_chunk
+from nltk.chunk import tree2conlltags
+
+nltk.download('punkt', quiet=True)
+nltk.download('punkt_tab', quiet=True)
+nltk.download('maxent_ne_chunker', quiet=True)
+nltk.download('averaged_perceptron_tagger_eng', quiet=True)
+nltk.download('words', quiet=True)
+nltk.download('maxent_ne_chunker_tab', quiet=True)
+
+text = """Apple Inc. is planning to open a new headquarters
+in Austin, Texas.
+CEO Tim Cook announced the plan along with Harry Potter"""
+
+text2 = "Harry Potter, goes to Hogwarts"
+
+tokens = word_tokenize(text)
+print(tokens,"\n")
+
+pos_tags = pos_tag(tokens)
+print(pos_tags,"\n")
+
+ne_tree = ne_chunk(pos_tags)
+
+bio_tags = tree2conlltags(ne_tree)
+print(bio_tags,"\n")
+
+entities = []
+current_entity = []
+current_type = None
+
+for word, pos, tag in bio_tags:
+    if tag.startswith('B-'):
+        if current_entity:
+            entities.append((' '.join(current_entity), current_type))
+        current_entity = [word]
+        current_type = tag[2:]
+    elif tag.startswith('I-'):
+        if current_entity:
+            current_entity.append(word)
+        else:
+            current_entity = [word]
+            current_type = tag[2:]
+    else:
+        if current_entity:
+            entities.append((' '.join(current_entity), current_type))
+            current_entity = []
+            current_type = None
+
+if current_entity:
+    entities.append((' '.join(current_entity), current_type))
+
+print(entities)
