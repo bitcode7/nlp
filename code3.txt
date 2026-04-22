@@ -1,0 +1,86 @@
+import math
+from collections import Counter,defaultdict
+import pandas as pd
+from nltk.tokenize import word_tokenize
+
+import nltk
+nltk.download('punkt',quiet=True)
+nltk.download('punkt_tab',quiet=True)
+
+documents = [
+    "This movie was fantastic and I loved every minute of it",
+    "The acting was terrible and the plot made no sense",
+    "Great special effects but the story was predictable",
+    "I fell asleep during this boring movie",
+    "The soundtrack was amazing and the cinematography stunning"
+]
+
+tokenized_docs = [word_tokenize(doc.lower()) for doc in documents]
+
+term_freq = []
+
+for doc in tokenized_docs:
+    total_words = len(doc)
+    word_counts = Counter(doc)
+
+    tf = {}
+    for word,count in word_counts.items():
+        tf[word] = count/total_words
+
+    term_freq.append(tf)
+
+print("Term Frequency (TF):")
+for i, tf in enumerate(term_freq):
+    print(f"Document {i+1}: {tf}")
+
+document_freq = defaultdict(int)
+
+total_docs = len(tokenized_docs)
+
+for doc in tokenized_docs:
+    unique_words = set(doc)
+
+    for word in unique_words:
+        document_freq[word]+=1
+
+inverse_document_freq = {word:math.log(total_docs/freq) for word,freq in document_freq.items()}
+
+print("\nDocument Frequency (DF):")
+print(document_freq)
+
+print("\nInverse Document Frequency (IDF):")
+print(inverse_document_freq)
+
+tfidf_docs = []
+
+for tf in term_freq:
+    tf_idf = {}
+
+    for word,tf_val in tf.items():
+        tf_idf[word] = tf_val*inverse_document_freq[word]
+
+    tfidf_docs.append(tf_idf)
+
+print("\nTF-IDF Scores:")
+for i, tfidf in enumerate(tfidf_docs):
+    print(f"Document {i+1}: {tfidf}")
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+vectorizer = TfidfVectorizer()
+
+X = vectorizer.fit_transform(documents)
+
+feature_names = vectorizer.get_feature_names_out()
+
+df_sklearn = pd.DataFrame(X.toarray(), columns=feature_names)
+
+df_sklearn.index = [f"Doc {i+1}" for i in range(len(documents))]
+
+for i in range(len(documents)):
+    doc_name = f"Doc {i+1}"
+    doc_features = df_sklearn.loc[doc_name]
+    present_words = doc_features[doc_features > 0]
+
+    print(f"\n{doc_name} - Words present with TF-IDF scores:")
+    print(present_words.sort_values(ascending=False))
